@@ -1,4 +1,4 @@
-policy_module(tactiq_fixes, 2.7.0)
+policy_module(tactiq_fixes, 2.8.0)
 
 ########################################
 # Fix: busybox klogd/syslogd need read+map on bin_t
@@ -353,3 +353,35 @@ gen_require(`
 
 # 11. An AI agent opens no serial device and no raw USB device.
 neverallow tactiq_ai_agent_domain { serial_device usb_device_t }:chr_file { open read write append ioctl map };
+
+########################################
+# Only a tool reaches Modbus TCP
+#
+# A write to a PLC goes over Modbus TCP, port 502 (modbus_port_t, patch
+# 0007 in this layer). Assertion 5 already keeps an AI agent off every port
+# but the gateway's. This one is about the other TactiQ domains: the
+# gateway, the stop service, the attestation agent and the rest connect to
+# Modbus only through a tool, because a tool is what the gateway asks
+# tactiq-stop about before it runs, and a tool's contract fixes the
+# register, the function and the range. A domain that connects to 502 on
+# its own writes to the plant with no stop check and no receipt.
+#
+# The domains are listed, as in assertions 3 and 4, and not written as
+# { domain -tactiq_tool_domain }. That wider form was built first and
+# failed on 102 rules of the base policy that let a domain connect to
+# every port (port_type), among them abrt_t unconditionally and httpd_t,
+# httpd_sys_script_t and httpd_suexec_t under booleans. So on this base
+# policy the claim "no domain but a tool reaches Modbus" does not hold by
+# the policy alone; which of those domains have a program and an entry in
+# the image is a separate question, not settled here.
+#
+# Like the blocks above, this grants nothing. The tool that connects is
+# granted in its own module.
+########################################
+gen_require(`
+    type modbus_port_t;
+    type agentgateway_t;
+')
+
+# 12. No TactiQ domain but a tool domain connects to Modbus TCP.
+neverallow { tactiq_ai_agent_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t agentgateway_t } modbus_port_t:tcp_socket name_connect;

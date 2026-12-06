@@ -9,6 +9,7 @@ SRC_URI += " \
     file://0005-corenetwork-declare-agentgateway-mgmt-ports.patch \
     file://0003-udev-own-type-for-udev-tmpfs-files-backport.patch \
     file://0006-init-daemons-never-use-ttys.patch \
+    file://0007-corenetwork-declare-modbus-port.patch \
 \
     file://tactiq_fixes.te \
     file://tactiq_fixes.fc \
