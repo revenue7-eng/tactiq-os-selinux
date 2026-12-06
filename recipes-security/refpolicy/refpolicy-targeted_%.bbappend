@@ -1,6 +1,6 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-TACTIQ_MODULES = "tactiq_fixes tactiq_agent tactiq_tpm tactiq_verifier tactiq_tamper tactiq_vault tactiq_ctl tactiq_rauc agentgateway tactiq_edge_daemon tactiq_ima tactiq_log tactiq_netperm tactiq_stop tactiq_reftool"
+TACTIQ_MODULES = "tactiq_fixes tactiq_agent tactiq_tpm tactiq_verifier tactiq_tamper tactiq_vault tactiq_ctl tactiq_rauc agentgateway tactiq_edge_daemon tactiq_ima tactiq_log tactiq_netperm tactiq_stop tactiq_reftool tactiq_plant"
 
 SRC_URI += " \
     file://0001-squashfs-genfscon-tactiq.patch \
@@ -56,6 +56,9 @@ SRC_URI += " \
     file://tactiq_reftool.te \
     file://tactiq_reftool.fc \
     file://tactiq_reftool.if \
+    file://tactiq_plant.te \
+    file://tactiq_plant.fc \
+    file://tactiq_plant.if \
 "
 
 do_compile:prepend() {
