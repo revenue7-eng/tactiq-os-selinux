@@ -1,0 +1,54 @@
+policy_module(tactiq_plant, 1.0.0)
+
+########################################
+# tactiq-plant: an emulated process for the try-out of the agent stop
+#
+# A Modbus TCP server on 127.0.0.1:502 (modbus_port_t, patch 0007) with one
+# setpoint and one temperature, and a log of its own state, one line per
+# tick, under /data/tactiq/plant. The log is the second signal of the
+# try-out: written by the process, not by the gateway, the tool or the
+# agent, so a write that reached the process is seen in the process.
+#
+# Its binary ships in the development image only, like tactiq-reftool. The
+# module is in every policy for the same reason given in tactiq_reftool.te:
+# without the exec label on a file the domain cannot be entered.
+########################################
+
+type tactiq_plant_t;
+type tactiq_plant_exec_t;
+init_daemon_domain(tactiq_plant_t, tactiq_plant_exec_t)
+
+# The process's own log. More specific than /data(/.*)? in tactiq_vault.fc.
+type tactiq_plant_log_t;
+files_type(tactiq_plant_log_t)
+
+########################################
+# Permissions
+########################################
+
+allow tactiq_plant_t self:process { signal_perms getsched };
+allow tactiq_plant_t self:fifo_file rw_fifo_file_perms;
+allow tactiq_plant_t self:tcp_socket create_stream_socket_perms;
+
+# --- Network: listen on 502 only ---
+# 502 is below 1024: the bind needs net_bind_service as well as the port.
+allow tactiq_plant_t self:capability net_bind_service;
+corenet_tcp_bind_modbus_port(tactiq_plant_t)
+corenet_tcp_bind_generic_node(tactiq_plant_t)
+# Deliberately absent: any name_connect. The process answers and never
+# calls out.
+
+# --- Its log ---
+gen_require(`
+	type tactiq_data_fs_t;
+	type tactiq_vault_data_t;
+')
+allow tactiq_plant_log_t tactiq_data_fs_t:filesystem associate;
+allow tactiq_plant_t tactiq_vault_data_t:dir search;
+allow tactiq_plant_t tactiq_plant_log_t:dir rw_dir_perms;
+allow tactiq_plant_t tactiq_plant_log_t:file { create_file_perms append_file_perms };
+
+libs_use_ld_so(tactiq_plant_t)
+libs_use_shared_libs(tactiq_plant_t)
+miscfiles_read_localization(tactiq_plant_t)
+logging_send_syslog_msg(tactiq_plant_t)
