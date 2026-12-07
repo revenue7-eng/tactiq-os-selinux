@@ -1,4 +1,4 @@
-policy_module(tactiq_edge_daemon, 1.0.3)
+policy_module(tactiq_edge_daemon, 1.0.4)
 
 ########################################
 # Type declarations
@@ -87,6 +87,26 @@ logging_send_syslog_msg(tactiq_edge_daemon_t)
 # --- Minimal system reads ---
 files_read_etc_files(tactiq_edge_daemon_t)
 miscfiles_read_localization(tactiq_edge_daemon_t)
+
+# --- OpenSSL configuration probe (denied, not audited) ---
+# OpenSSL probes /etc/ssl (cert_t) for its configuration when the daemon
+# checks a cartridge signature. The signature is checked against
+# /etc/tactiq/cartridge-anchor only, never against the system store.
+#
+# Access stays denied here; only the audit record is suppressed.
+# Measured on hardware (2026-12-04, dev image): with the access denied the
+# daemon loads a signed cartridge and refuses an edited one and one from a
+# foreign signer; /etc/ssl/openssl.cnf.d is empty and provider_sect
+# activates only default_sect, the provider OpenSSL falls back to when the
+# config is unreachable. One denial at daemon start, permissive=0.
+#
+# Only dir search is observed, so only dir search is silenced. If the
+# daemon ever needs a system trust store, revisit this rule rather than
+# widen it.
+gen_require(`
+    type cert_t;
+')
+dontaudit tactiq_edge_daemon_t cert_t:dir search;
 
 # --- Deny everything else ---
 # Implicit: all other access denied by SELinux default-deny.
