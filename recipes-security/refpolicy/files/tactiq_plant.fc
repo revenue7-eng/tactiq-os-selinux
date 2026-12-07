@@ -1,0 +1,5 @@
+/opt/tactiq/bin/tactiq-plant		--	gen_context(system_u:object_r:tactiq_plant_exec_t,s0)
+
+# The process's log. More specific than /data(/.*)? in tactiq_vault.fc, so
+# this entry wins the match.
+/data/tactiq/plant(/.*)?		gen_context(system_u:object_r:tactiq_plant_log_t,s0)

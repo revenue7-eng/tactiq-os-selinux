@@ -1,4 +1,4 @@
-policy_module(tactiq_reftool, 1.0.1)
+policy_module(tactiq_reftool, 1.1.0)
 
 ########################################
 # A reference tool and a reference agent for the tool boundary in
@@ -7,7 +7,9 @@ policy_module(tactiq_reftool, 1.0.1)
 #
 #   tactiq_reftool_t   a tool: an MCP server on stdio, started by agentgateway
 #                      as a child process, as agentgateway-config requires of
-#                      every tool. No socket, no port.
+#                      every tool. No listening port. Its setpoint_set tool
+#                      connects out to Modbus TCP (modbus_port_t) and to no
+#                      other port (tactiq_fixes, assertions 12 and 13).
 #   tactiq_refagent_t  an agent: tries to run the tool itself, then calls it
 #                      through agentgateway on 49317.
 #
@@ -52,6 +54,9 @@ miscfiles_read_localization(tactiq_reftool_t)
 # Inherited from the gateway: its stderr, the journal stream from systemd.
 init_use_fds(tactiq_reftool_t)
 init_rw_stream_sockets(tactiq_reftool_t)
+# setpoint_set: one connection to the emulated process on 127.0.0.1:502.
+allow tactiq_reftool_t self:tcp_socket create_stream_socket_perms;
+corenet_tcp_connect_modbus_port(tactiq_reftool_t)
 
 # --- The agent ---
 type tactiq_refagent_t;

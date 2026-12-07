@@ -1,0 +1,37 @@
+From: Andrey Lazarev <lazarev@tactiqedge.com>
+Date: Fri, 4 Dec 2026 00:00:00 +0000
+Subject: [PATCH] corenetwork: declare modbus_port_t on TCP 502
+
+Modbus TCP is how a tool reaches a PLC. Without a type of its own, 502
+falls into reserved_port_t (1-511), shared with every other low port, and
+no assertion can say who reaches the field bus without saying it of all of
+them. A port type of its own lets tactiq_fixes state that only a tool
+domain connects to it.
+
+network_port() declares modbus_port_t, adds it to reserved_port_type as for
+any port below 1024, and generates corenet_tcp_bind_modbus_port() and
+corenet_tcp_connect_modbus_port().
+
+Checked against refpolicy main: no network_port() here names 502; the
+port is covered only by the generic portcon tcp 1-511.
+
+Placed directly after tactiq_stop; applies on top of 0001, 0004 and 0005.
+
+Upstream-Status: Inappropriate [TactiQ OS specific]
+
+Signed-off-by: Andrey Lazarev <lazarev@tactiqedge.com>
+---
+ policy/modules/kernel/corenetwork.te.in | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/policy/modules/kernel/corenetwork.te.in b/policy/modules/kernel/corenetwork.te.in
+--- a/policy/modules/kernel/corenetwork.te.in
++++ b/policy/modules/kernel/corenetwork.te.in
+@@ -95,6 +95,7 @@
+ network_port(agentgateway, tcp,49317,s0)
+ network_port(agentgateway_mgmt, tcp,15000,s0, tcp,15020-15021,s0)
+ network_port(tactiq_stop, tcp,49318,s0)
++network_port(modbus, tcp,502,s0)
+ network_port(agentx, udp,705,s0, tcp,705,s0)
+ network_port(amanda, udp,10080-10082,s0, tcp,10080-10083,s0)
+ network_port(amavisd_recv, tcp,10024,s0)
