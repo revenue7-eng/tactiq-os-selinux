@@ -1,4 +1,4 @@
-policy_module(tactiq_reftool, 1.1.0)
+policy_module(tactiq_reftool, 1.1.1)
 
 ########################################
 # A reference tool and a reference agent for the tool boundary in
@@ -79,4 +79,7 @@ allow tactiq_refagent_t tactiq_reftool_exec_t:file getattr;
 libs_use_ld_so(tactiq_refagent_t)
 libs_use_shared_libs(tactiq_refagent_t)
 miscfiles_read_localization(tactiq_refagent_t)
-logging_send_syslog_msg(tactiq_refagent_t)
+# No logging_send_syslog_msg(): the agent never calls syslog(), its output
+# goes to the journal over the stdout stream systemd hands it, and that
+# interface also grants write on /dev/console (term_write_console()), a
+# serial line on a board, which assertion 11 forbids an agent.
