@@ -1,0 +1,2 @@
+;; 7. an AI agent changes no file that decides its boundary (files)
+(allow tactiq_refagent_t etc_t (file (write)))

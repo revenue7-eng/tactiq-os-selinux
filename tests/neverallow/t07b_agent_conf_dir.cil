@@ -1,0 +1,2 @@
+;; 7. an AI agent changes no file that decides its boundary (directories)
+(allow tactiq_refagent_t selinux_config_t (dir (add_name)))

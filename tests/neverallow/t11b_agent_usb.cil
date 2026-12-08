@@ -1,0 +1,2 @@
+;; 11. an AI agent opens no raw USB device
+(allow tactiq_refagent_t usb_device_t (chr_file (read)))

@@ -1,0 +1,2 @@
+;; 10. an AI agent has no kill capability
+(allow tactiq_refagent_t self (capability (kill)))

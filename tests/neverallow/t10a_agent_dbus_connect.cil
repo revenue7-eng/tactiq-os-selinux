@@ -1,0 +1,2 @@
+;; 10. an AI agent does not connect to the system bus
+(allow tactiq_refagent_t system_dbusd_t (unix_stream_socket (connectto)))

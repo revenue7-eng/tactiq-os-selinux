@@ -1,0 +1,2 @@
+;; 10. an AI agent starts no unit
+(allow tactiq_refagent_t systemdunit (service (start)))

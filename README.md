@@ -34,10 +34,15 @@ the main repository at
 This layer inherits the posture of the parent project; where it differs,
 the differences are listed in the main doc.
 
-CI in this repository runs lightweight policy module syntax checks on
-every push and pull request to `main`. The full refpolicy compile still
-happens in the parent `meta-tactiq` build because it requires the entire
-SELinux userspace and the upstream `refpolicy-targeted` source tree.
+CI in this repository runs on every push and pull request to `main`. Besides
+the module syntax checks, it builds the policy as the Yocto recipe does
+(`scripts/build-policy.sh`: refpolicy and the meta-selinux patches at the
+pinned revisions, then this layer's patches and modules) with the SELinux
+tools of the runner, and links it; linking is where every `neverallow` is
+checked. `tests/run-neverallow.sh` then links it once per module in
+`tests/neverallow/`, each a grant that breaks one assertion of
+`tactiq_fixes.te`, and requires every one of them to fail the link on its own
+rule. A change that weakens an assertion fails CI.
 
 ## Layer metadata
 

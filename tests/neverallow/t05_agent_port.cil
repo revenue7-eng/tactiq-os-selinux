@@ -1,0 +1,2 @@
+;; 5. an AI agent connects to the gateway's port only
+(allow tactiq_refagent_t http_port_t (tcp_socket (name_connect)))

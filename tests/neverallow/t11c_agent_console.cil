@@ -1,0 +1,2 @@
+;; 11. an AI agent does not write the kernel console
+(allow tactiq_refagent_t console_device_t (chr_file (write)))

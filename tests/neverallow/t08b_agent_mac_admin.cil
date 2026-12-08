@@ -1,0 +1,2 @@
+;; 8. an AI agent has no mac_admin
+(allow tactiq_refagent_t self (capability2 (mac_admin)))

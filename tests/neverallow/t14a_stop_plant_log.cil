@@ -1,0 +1,2 @@
+;; 14. the stop service does not write the plant's log (files)
+(allow tactiq_stop_t tactiq_plant_log_t (file (append)))

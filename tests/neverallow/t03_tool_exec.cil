@@ -1,0 +1,2 @@
+;; 3. only agentgateway_t executes a tool binary
+(allow tactiq_stop_t tactiq_reftool_exec_t (file (execute)))

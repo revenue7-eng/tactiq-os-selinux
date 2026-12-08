@@ -1,0 +1,2 @@
+;; 12. no TactiQ domain but a tool connects to Modbus TCP
+(allow agentgateway_t modbus_port_t (tcp_socket (name_connect)))
