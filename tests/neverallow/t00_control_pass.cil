@@ -1,0 +1,2 @@
+;; control: a grant no assertion forbids; the link must pass
+(allow tactiq_refagent_t agentgateway_port_t (tcp_socket (name_connect)))

@@ -1,0 +1,2 @@
+;; 10. an AI agent sends no D-Bus message
+(allow tactiq_refagent_t init_t (dbus (send_msg)))

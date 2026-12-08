@@ -1,0 +1,2 @@
+;; 10. an AI agent does not reboot the system
+(allow tactiq_refagent_t init_t (system (reboot)))

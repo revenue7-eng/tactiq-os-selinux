@@ -1,0 +1,2 @@
+;; 14. the gateway does not write the plant's log (directories)
+(allow agentgateway_t tactiq_plant_log_t (dir (add_name)))

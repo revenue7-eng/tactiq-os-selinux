@@ -1,0 +1,2 @@
+;; 8. an AI agent switches no enforcing mode
+(allow tactiq_refagent_t security_t (security (setenforce)))

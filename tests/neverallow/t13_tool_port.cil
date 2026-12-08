@@ -1,0 +1,2 @@
+;; 13. a tool connects to Modbus TCP and no other port
+(allow tactiq_reftool_t http_port_t (tcp_socket (name_connect)))

@@ -10,6 +10,20 @@ permissions:
   contents: read
 
 jobs:
+  policy-assertions:
+    name: Policy links and every assertion holds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install the SELinux toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq checkpolicy semodule-utils policycoreutils gawk m4 bzip2 python3
+
+      - name: Build and link the policy, then break each assertion once
+        run: sh tests/run-neverallow.sh "$RUNNER_TEMP/policy"
+
   policy-module-structure:
     name: SELinux policy module structure
     runs-on: ubuntu-24.04

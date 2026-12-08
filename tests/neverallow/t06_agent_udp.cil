@@ -1,0 +1,2 @@
+;; 6. an AI agent opens no datagram, raw, packet, SCTP or ICMP socket
+(allow tactiq_refagent_t self (udp_socket (create)))
