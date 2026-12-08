@@ -1,4 +1,4 @@
-policy_module(tactiq_fixes, 2.9.0)
+policy_module(tactiq_fixes, 2.10.0)
 
 ########################################
 # Fix: busybox klogd/syslogd need read+map on bin_t
@@ -339,8 +339,16 @@ neverallow tactiq_ai_agent_domain self:capability { kill sys_ptrace };
 # that opens /dev/ttyS*, /dev/ttyUSB* or /dev/ttyACM* talks to the plant
 # past the gateway, past tactiq-stop and past every receipt. Assertion 11
 # closes the serial devices (the serial_device attribute: tty_device_t,
-# usbtty_device_t, virtio_device_t) and raw USB (/dev/bus/usb, which a
-# libusb driver for an adapter would open instead of a tty).
+# usbtty_device_t, virtio_device_t, and every type term_tty() declares,
+# user_tty_device_t among them), raw USB (/dev/bus/usb, which a libusb
+# driver for an adapter would open instead of a tty), and the kernel
+# console. /dev/console (console_device_t, declared by dev_node() alone and
+# so in neither serial_device nor ttynode) writes to the console= device,
+# a UART on a board: on the ROCK 5A, ttyS2. Write without read is enough
+# to act on a device on that line. Upstream logging_send_syslog_msg()
+# grants console write to every caller (term_write_console(), for glibc
+# syslog() when syslogd is down); measured on the board in tactiq-os
+# measurements/agent-bus-board-20261208.
 #
 # Like the blocks above, this grants nothing and holds of every agent
 # module that joins tactiq_ai_agent_domain. It does not settle which
@@ -349,11 +357,12 @@ neverallow tactiq_ai_agent_domain self:capability { kill sys_ptrace };
 ########################################
 gen_require(`
     attribute serial_device;
-    type usb_device_t;
+    type usb_device_t, console_device_t;
 ')
 
-# 11. An AI agent opens no serial device and no raw USB device.
-neverallow tactiq_ai_agent_domain { serial_device usb_device_t }:chr_file { open read write append ioctl map };
+# 11. An AI agent opens no serial device, no raw USB device and not the
+# kernel console.
+neverallow tactiq_ai_agent_domain { serial_device usb_device_t console_device_t }:chr_file { open read write append ioctl map };
 
 ########################################
 # Only a tool reaches Modbus TCP
