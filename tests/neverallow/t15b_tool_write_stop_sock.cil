@@ -1,0 +1,2 @@
+;; 15a. a tool writes to the stop socket file
+(allow tactiq_reftool_t tactiq_stop_sock_t (sock_file (write)))

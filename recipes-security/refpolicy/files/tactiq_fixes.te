@@ -1,4 +1,4 @@
-policy_module(tactiq_fixes, 2.10.0)
+policy_module(tactiq_fixes, 2.11.0)
 
 ########################################
 # Fix: busybox klogd/syslogd need read+map on bin_t
@@ -420,3 +420,36 @@ neverallow tactiq_tool_domain { port_type -modbus_port_t }:tcp_socket name_conne
 # 14. No AI agent, tool, gateway or stop service writes the plant's log.
 neverallow { tactiq_ai_agent_domain tactiq_tool_domain agentgateway_t tactiq_stop_t } tactiq_plant_log_t:{ file lnk_file } { write append create rename unlink link setattr relabelfrom relabelto };
 neverallow { tactiq_ai_agent_domain tactiq_tool_domain agentgateway_t tactiq_stop_t } tactiq_plant_log_t:dir { write add_name remove_name reparent rename create rmdir setattr relabelfrom relabelto };
+
+########################################
+# Only the gateway asks tactiq-stop, on a socket only systemd makes
+#
+# 15. The stop service answers the gateway on /run/tactiq-stop-authz.sock,
+#     which systemd (init_t) creates from tactiq-stop.socket and hands over;
+#     before, it bound TCP 49318 itself, and whoever bound it first answered
+#     the gateway (audit of tactiq-attest 24395dd). So:
+#     a. no TactiQ domain but the gateway connects to the stop service;
+#     b. no TactiQ domain, the gateway and the service included, creates,
+#        replaces or removes the socket file: only init_t does;
+#     c. the stop service has no inet socket, so it cannot go back to
+#        answering on a port.
+#
+# The set in a and b is the TactiQ domains, not { domain -agentgateway_t }:
+# unconfined domains of the base policy may connect to any socket, and the
+# claim for them is the closing of unconfined, not this block.
+#
+# Like the blocks above, this grants nothing.
+########################################
+gen_require(`
+    type tactiq_stop_sock_t;
+')
+
+# 15a. Only the gateway, among the TactiQ domains, connects to tactiq-stop.
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t } tactiq_stop_t:unix_stream_socket connectto;
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t } tactiq_stop_sock_t:sock_file write;
+
+# 15b. No TactiQ domain creates, replaces or removes the socket file.
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t agentgateway_t } tactiq_stop_sock_t:sock_file { create unlink rename link setattr relabelfrom relabelto };
+
+# 15c. The stop service has no inet socket.
+neverallow tactiq_stop_t self:{ tcp_socket udp_socket rawip_socket sctp_socket } create;

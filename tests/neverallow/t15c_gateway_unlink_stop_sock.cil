@@ -1,0 +1,2 @@
+;; 15b. the gateway removes the stop socket file
+(allow agentgateway_t tactiq_stop_sock_t (sock_file (unlink)))

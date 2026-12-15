@@ -1,0 +1,2 @@
+;; 15a. an AI agent connects to the stop service
+(allow tactiq_refagent_t tactiq_stop_t (unix_stream_socket (connectto)))
