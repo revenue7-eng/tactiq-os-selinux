@@ -1,5 +1,8 @@
 /opt/tactiq/bin/tactiq-stop		--	gen_context(system_u:object_r:tactiq_stop_exec_t,s0)
 
+# Created by systemd from tactiq-stop.socket; what the gateway connects to.
+/run/tactiq-stop-authz\.sock		-s	gen_context(system_u:object_r:tactiq_stop_sock_t,s0)
+
 # Created by systemd's RuntimeDirectory=tactiq-stop.
 /run/tactiq-stop(/.*)?			gen_context(system_u:object_r:tactiq_stop_runtime_t,s0)
 

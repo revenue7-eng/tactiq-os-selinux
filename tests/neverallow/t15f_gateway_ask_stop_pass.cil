@@ -1,0 +1,2 @@
+;; control: the gateway connects to the stop service; the link must pass
+(allow agentgateway_t tactiq_stop_t (unix_stream_socket (connectto)))

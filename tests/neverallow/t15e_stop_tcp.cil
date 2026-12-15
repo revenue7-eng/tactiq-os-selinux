@@ -1,0 +1,2 @@
+;; 15c. the stop service opens a TCP socket
+(allow tactiq_stop_t self (tcp_socket (create)))

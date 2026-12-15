@@ -1,12 +1,13 @@
-policy_module(tactiq_stop, 1.1.0)
+policy_module(tactiq_stop, 1.2.0)
 
 ########################################
 # tactiq-stop: the agent stop service
 #
-# agentgateway asks it over loopback before every tool call (extAuthz). It
-# reads one TPM NV counter whose parity is the stop state and signs its
-# refusals with the AK through tpm2-tools. It listens on 49318 and connects
-# nowhere. It reads the device identity and the gateway configuration, and
+# agentgateway asks it before every tool call (extAuthz), on the Unix socket
+# /run/tactiq-stop-authz.sock, which systemd creates from tactiq-stop.socket
+# and hands to the service. It reads one TPM NV counter whose parity is the
+# stop state and signs its refusals with the AK through tpm2-tools. It binds
+# nothing itself, has no inet socket, and connects nowhere. It reads the device identity and the gateway configuration, and
 # writes only transient TPM tool output in its runtime directory.
 ########################################
 
@@ -30,9 +31,20 @@ files_runtime_file(tactiq_stop_runtime_t)
 type tactiq_stop_release_t;
 files_type(tactiq_stop_release_t)
 
-# tactiq_stop_port_t is declared by network_port() in corenetwork.te.in
-# (patch 0004 in this layer), for the same reason as agentgateway_port_t:
-# portcon is rejected in a loadable module.
+# The socket file the gateway connects to, /run/tactiq-stop-authz.sock.
+# systemd (init_t) creates it from tactiq-stop.socket before any service
+# starts, labels the socket object itself tactiq_stop_t (the domain the
+# service will run in), and passes it to the service. Only init_t creates or
+# removes the file; agentgateway_t may write to it (connect) and nothing else
+# among the TactiQ domains may (tactiq_fixes.te, 15).
+type tactiq_stop_sock_t;
+files_runtime_file(tactiq_stop_sock_t)
+init_named_socket_activation(tactiq_stop_t, tactiq_stop_sock_t)
+
+# tactiq_stop_port_t (TCP 49318) is still declared by network_port() in
+# corenetwork.te.in (patch 0004), but nothing binds or connects to it: the
+# service left TCP, since a port any process can bind first is a port a
+# squatter can answer the gateway on (audit of tactiq-attest 24395dd).
 
 ########################################
 # Permissions
@@ -41,13 +53,14 @@ files_type(tactiq_stop_release_t)
 # --- Self ---
 allow tactiq_stop_t self:process { signal_perms getsched };
 allow tactiq_stop_t self:fifo_file rw_fifo_file_perms;
-allow tactiq_stop_t self:tcp_socket create_stream_socket_perms;
 
-# --- Network: listen on 49318 only ---
-corenet_tcp_bind_tactiq_stop_port(tactiq_stop_t)
-corenet_tcp_bind_generic_node(tactiq_stop_t)
-# Deliberately absent: any name_connect, any DNS. The service answers and
-# never calls out; the unit also sets IPAddressAllow=localhost.
+# --- The socket systemd hands over: accept and answer, never bind ---
+# The listening socket and every accepted one carry tactiq_stop_t. The
+# descriptor comes from init_t.
+init_use_fds(tactiq_stop_t)
+allow tactiq_stop_t self:unix_stream_socket { accept listen getattr getopt setopt read write shutdown };
+# Deliberately absent: tcp_socket, udp_socket (asserted in tactiq_fixes.te,
+# 15), any name_bind, any name_connect, any DNS, create on the socket file.
 
 # --- TPM, through tpm2-tools run in this domain ---
 # Same arrangement as tactiq_agent: the tools execute inside the caller's

@@ -1,0 +1,2 @@
+;; 15b. the stop service creates its own socket file
+(allow tactiq_stop_t tactiq_stop_sock_t (sock_file (create)))
