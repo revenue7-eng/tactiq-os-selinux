@@ -1,0 +1,2 @@
+;; 7. an AI agent forges or removes no stop receipt
+(allow tactiq_refagent_t tactiq_stop_receipt_t (dir (add_name)))

@@ -1,0 +1,2 @@
+;; 7. an AI agent plants no verifier nonce or release (what came off the operator's drive)
+(allow tactiq_refagent_t tactiq_operator_media_t (file (write)))

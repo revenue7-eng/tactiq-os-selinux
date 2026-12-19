@@ -1,4 +1,4 @@
-policy_module(tactiq_agent, 2.4.4)
+policy_module(tactiq_agent, 2.4.5)
 
 ########################################
 # Type declarations
@@ -112,6 +112,16 @@ allow tactiq_agent_t tactiq_agent_runtime_t:dir manage_dir_perms;
 allow tactiq_agent_t tactiq_agent_runtime_t:file manage_file_perms;
 files_runtime_filetrans(tactiq_agent_t, tactiq_agent_runtime_t, { dir file })
 files_search_runtime(tactiq_agent_t)
+
+# --- The verifier's nonce for this boot (TACTIQ_NONCE_FILE) ---
+# /run/tactiq-operator/nonce, copied off the operator's flash drive by
+# tactiq-operator-media; the type is declared with tactiq-stop, which reads
+# the release from the same place. Read only.
+gen_require(`
+	type tactiq_operator_media_t;
+')
+allow tactiq_agent_t tactiq_operator_media_t:dir search;
+allow tactiq_agent_t tactiq_operator_media_t:file read_file_perms;
 
 # --- Temp files ---
 allow tactiq_agent_t tactiq_agent_tmp_t:file manage_file_perms;

@@ -1,4 +1,4 @@
-policy_module(tactiq_stop, 1.2.0)
+policy_module(tactiq_stop, 1.3.0)
 
 ########################################
 # tactiq-stop: the agent stop service
@@ -9,6 +9,12 @@ policy_module(tactiq_stop, 1.2.0)
 # stop state and signs its refusals with the AK through tpm2-tools. It binds
 # nothing itself, has no inet socket, and connects nowhere. It reads the device identity and the gateway configuration, and
 # writes only transient TPM tool output in its runtime directory.
+#
+# The same binary, in the same domain, is the operator channel of an image
+# without a shell: watch-input reads the physical stop input (gpio-keys,
+# KEY_STOP) and trips on every press; recover-from installs the operator's
+# release from the flash drive (copied to /run/tactiq-operator at boot) and
+# lifts the stop. Both write a status receipt under /data/tactiq/stop/receipts.
 ########################################
 
 type tactiq_stop_t;
@@ -30,6 +36,22 @@ files_runtime_file(tactiq_stop_runtime_t)
 # not read it.
 type tactiq_stop_release_t;
 files_type(tactiq_stop_release_t)
+
+# Status receipts the stop services leave after a press of the stop input and
+# after a release: /data/tactiq/stop/receipts. A type of its own so that they
+# are not measured into PCR 11 with the release, and so that only the stop
+# service writes them.
+type tactiq_stop_receipt_t;
+files_type(tactiq_stop_receipt_t)
+
+# What tactiq-operator-media copied off the operator's flash drive at boot:
+# /run/tactiq-operator/nonce (the verifier's nonce, read by the agent) and
+# /run/tactiq-operator/stop/release{,.sig} (read by recover-from). The script
+# runs as an ordinary boot unit and labels the files with restorecon; both
+# readers check what they read (the agent the nonce's form, tactiq-stop the
+# release's signature, device and epoch).
+type tactiq_operator_media_t;
+files_runtime_file(tactiq_operator_media_t)
 
 # The socket file the gateway connects to, /run/tactiq-stop-authz.sock.
 # systemd (init_t) creates it from tactiq-stop.socket before any service
@@ -94,6 +116,29 @@ gen_require(`
 allow tactiq_stop_release_t tactiq_data_fs_t:filesystem associate;
 allow tactiq_stop_t tactiq_stop_release_t:dir list_dir_perms;
 allow tactiq_stop_t tactiq_stop_release_t:file read_file_perms;
+
+# --- Installing a release from the flash drive (recover-from) ---
+# A temporary file beside the release, written and renamed over it. The
+# service checks the release before writing it; what it writes is what it
+# then reads, so this grants nothing the signature check does not already
+# decide.
+allow tactiq_stop_t tactiq_stop_release_t:dir rw_dir_perms;
+allow tactiq_stop_t tactiq_stop_release_t:file { create write rename unlink setattr };
+
+# --- Receipts: created and written once; no unlink, rename or setattr ---
+allow tactiq_stop_receipt_t tactiq_data_fs_t:filesystem associate;
+allow tactiq_stop_t tactiq_stop_receipt_t:dir { rw_dir_perms };
+allow tactiq_stop_t tactiq_stop_receipt_t:file { create write open getattr };
+
+# --- The operator's flash drive, as copied at boot: read only ---
+allow tactiq_stop_t tactiq_operator_media_t:dir list_dir_perms;
+allow tactiq_stop_t tactiq_operator_media_t:file read_file_perms;
+
+# --- The physical stop input ---
+# The event node of the gpio-keys device and its name in sysfs
+# (/sys/class/input/eventN/device/name, read with dev_read_sysfs above).
+# Read and the EVIOCGKEY ioctl only.
+dev_read_input(tactiq_stop_t)
 
 # --- Device identity: read only ---
 # keys/ holds the device id and the AK public area the agent provisioned.
