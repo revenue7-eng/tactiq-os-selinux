@@ -272,6 +272,8 @@ gen_require(`
     type tactiq_agent_cert_t;
     type tactiq_stop_exec_t;
     type tactiq_stop_release_t;
+    type tactiq_stop_receipt_t;
+    type tactiq_operator_media_t;
     type etc_t;
     attribute systemdunit;
     type selinux_config_t;
@@ -283,12 +285,13 @@ gen_require(`
 
 # 7. An AI agent changes no file that decides its boundary: configuration
 #    (the gateway's, the attestation agent's and its certificates, /etc),
-#    the operator's stop release, every unit file (systemdunit, which holds
-#    tactiq_agent_unit_t too), the SELinux policy and its
-#    contexts, and the executables of the gateway, the stop service and
-#    every tool.
-neverallow tactiq_ai_agent_domain { agentgateway_conf_t tactiq_agent_conf_t tactiq_agent_cert_t etc_t tactiq_stop_release_t systemdunit selinux_config_t policy_config_t default_context_t file_context_t agentgateway_exec_t tactiq_stop_exec_t tactiq_tool_exec }:{ file lnk_file } { write append create rename unlink link setattr relabelfrom relabelto };
-neverallow tactiq_ai_agent_domain { agentgateway_conf_t tactiq_agent_conf_t tactiq_agent_cert_t etc_t tactiq_stop_release_t selinux_config_t policy_config_t default_context_t file_context_t }:dir { write add_name remove_name reparent rename create rmdir setattr relabelfrom relabelto };
+#    the operator's stop release, the stop receipts, what was copied off the
+#    operator's flash drive (the verifier's nonce and a release), every unit
+#    file (systemdunit, which holds tactiq_agent_unit_t too), the SELinux
+#    policy and its contexts, and the executables of the gateway, the stop
+#    service and every tool.
+neverallow tactiq_ai_agent_domain { agentgateway_conf_t tactiq_agent_conf_t tactiq_agent_cert_t etc_t tactiq_stop_release_t tactiq_stop_receipt_t tactiq_operator_media_t systemdunit selinux_config_t policy_config_t default_context_t file_context_t agentgateway_exec_t tactiq_stop_exec_t tactiq_tool_exec }:{ file lnk_file } { write append create rename unlink link setattr relabelfrom relabelto };
+neverallow tactiq_ai_agent_domain { agentgateway_conf_t tactiq_agent_conf_t tactiq_agent_cert_t etc_t tactiq_stop_release_t tactiq_stop_receipt_t tactiq_operator_media_t selinux_config_t policy_config_t default_context_t file_context_t }:dir { write add_name remove_name reparent rename create rmdir setattr relabelfrom relabelto };
 
 # 8. An AI agent loads no policy, switches no enforcing mode or boolean and
 #    holds no MAC capability.
