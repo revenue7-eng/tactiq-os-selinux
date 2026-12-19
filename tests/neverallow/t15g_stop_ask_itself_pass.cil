@@ -1,0 +1,3 @@
+;; control: the stop service asks itself after a trip or a release; must pass
+(allow tactiq_stop_t tactiq_stop_t (unix_stream_socket (connectto)))
+(allow tactiq_stop_t tactiq_stop_sock_t (sock_file (write)))
