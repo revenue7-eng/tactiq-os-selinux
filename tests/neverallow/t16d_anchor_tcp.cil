@@ -1,0 +1,2 @@
+;; 16d. the anchor service creates a TCP socket
+(allow tactiq_anchor_t self (tcp_socket (create)))

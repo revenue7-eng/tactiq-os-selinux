@@ -1,4 +1,4 @@
-policy_module(tactiq_fixes, 2.11.0)
+policy_module(tactiq_fixes, 2.12.0)
 
 ########################################
 # Fix: busybox klogd/syslogd need read+map on bin_t
@@ -459,3 +459,54 @@ neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm
 
 # 15c. The stop service has no inet socket.
 neverallow tactiq_stop_t self:{ tcp_socket udp_socket rawip_socket sctp_socket } create;
+
+########################################
+# The journal anchor is the anchor service's alone (tactiq-attest DDR-008,
+# decisions 6 and 10)
+#
+# 16. tactiq-anchor keeps a ledger of every head it extends into the TPM and
+#     answers journal writers on /run/tactiq-anchor/anchor.sock. A record an
+#     agent can reach is not evidence about the agent, and a fault of the
+#     anchor service must not reach the stop service. So:
+#     a. no TactiQ domain but the anchor service writes, creates, renames or
+#        removes anything under /data/tactiq/anchor (the ledger, the lock);
+#     b. no TactiQ domain but the gateway connects to the anchor service:
+#        the gateway is the one writer of this policy that will (the witness
+#        is in the closed Edge layer and is asserted there); not an AI
+#        agent, not a tool, not the attestation agent, not the stop service;
+#     c. no TactiQ domain but the anchor service creates or removes the
+#        socket file;
+#     d. the anchor service has no inet socket;
+#     e. the anchor service does not ask the stop service.
+#
+# Not held here: that only the anchor service uses the anchor index. SELinux
+# sees the TPM device, not an NV index, and the agent and the stop service
+# use the same device; the index is held by its definition and by the
+# service's check before every extend (a foreign extend is a break in the
+# ledger, DDR-008 decision 14). The witness, gateway and memory journals are
+# not types of this policy yet.
+#
+# Like the blocks above, this grants nothing.
+########################################
+gen_require(`
+    type tactiq_anchor_t, tactiq_anchor_data_t, tactiq_anchor_sock_t;
+')
+
+# 16a. Only the anchor service writes the ledger and the lock.
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t agentgateway_t } tactiq_anchor_data_t:{ file lnk_file } { write append create rename unlink link setattr relabelfrom relabelto };
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t agentgateway_t } tactiq_anchor_data_t:dir { write add_name remove_name reparent rename create rmdir setattr relabelfrom relabelto };
+
+# 16b. Among the TactiQ domains, only the gateway connects to the anchor
+# service.
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t } tactiq_anchor_t:unix_stream_socket connectto;
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t } tactiq_anchor_sock_t:sock_file write;
+
+# 16c. No TactiQ domain but the anchor service creates or removes its socket
+# file.
+neverallow { tactiq_ai_agent_domain tactiq_tool_domain tactiq_agent_t tactiq_tpm_t tactiq_verifier_t tactiq_tamper_t tactiq_vault_t tactiq_ctl_t tactiq_rauc_t tactiq_edge_daemon_t tactiq_logsetup_t tactiq_netperm_t tactiq_stop_t agentgateway_t } tactiq_anchor_sock_t:sock_file { create unlink rename link setattr relabelfrom relabelto };
+
+# 16d. The anchor service has no inet socket.
+neverallow tactiq_anchor_t self:{ tcp_socket udp_socket rawip_socket sctp_socket } create;
+
+# 16e. The anchor service does not ask the stop service.
+neverallow tactiq_anchor_t tactiq_stop_t:unix_stream_socket connectto;

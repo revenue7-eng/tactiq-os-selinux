@@ -1,0 +1,3 @@
+;; control: the anchor service writes its own ledger and socket; must pass
+(allow tactiq_anchor_t tactiq_anchor_data_t (file (append write create setattr)))
+(allow tactiq_anchor_t tactiq_anchor_sock_t (sock_file (create unlink)))

@@ -1,0 +1,107 @@
+policy_module(tactiq_anchor, 1.0.0)
+
+########################################
+# tactiq-anchor: the journal anchor service (tactiq-attest DDR-008)
+#
+# Holds the anchor index and the gateway epoch counter in the TPM, through
+# tpm2-tools run in this domain. Journal writers hand it their heads over a
+# Unix socket it binds itself in its runtime directory; it writes its ledger
+# under /data/tactiq/anchor before every extend, and reads its peer table
+# from /etc/tactiq/anchor. It has no inet socket and connects nowhere.
+#
+# No writer is granted the socket here: the witness (tactiq-edge) and the
+# gateway are given tactiq_anchor_stream_connect when they start calling it.
+# Until then nothing among the TactiQ domains may connect (tactiq_fixes.te,
+# 16).
+########################################
+
+type tactiq_anchor_t;
+type tactiq_anchor_exec_t;
+init_daemon_domain(tactiq_anchor_t, tactiq_anchor_exec_t)
+
+# /run/tactiq-anchor, created by systemd's RuntimeDirectory=tactiq-anchor:
+# the socket and a private 0700 work directory for tpm2-tools output.
+type tactiq_anchor_runtime_t;
+files_runtime_file(tactiq_anchor_runtime_t)
+
+# /run/tactiq-anchor/anchor.sock. The service removes a stale file and binds
+# a new one at every start, so the label comes from a type transition, not
+# from restorecon.
+type tactiq_anchor_sock_t;
+files_runtime_file(tactiq_anchor_sock_t)
+
+# /data/tactiq/anchor: the ledger and the lock. Only this domain writes
+# there (tactiq_fixes.te, 16a). Not measured, not appraised: the ledger is
+# checked by replay against the TPM's value, and a copy the verifier is
+# given travels in the receipt with its hash.
+type tactiq_anchor_data_t;
+files_type(tactiq_anchor_data_t)
+
+# /etc/tactiq/anchor/peers: which uid may hand a head for which journal, on
+# the dm-verity root. More specific than /etc/tactiq(/.*)? in
+# tactiq_agent.fc.
+type tactiq_anchor_conf_t;
+files_config_file(tactiq_anchor_conf_t)
+
+########################################
+# Permissions
+########################################
+
+# --- Self ---
+allow tactiq_anchor_t self:process { signal_perms getsched };
+allow tactiq_anchor_t self:fifo_file rw_fifo_file_perms;
+
+# --- The socket: bound here, in its own directory ---
+# Writers connect to tactiq_anchor_t; the uid on the other end is read with
+# SO_PEERCRED and checked against the peer table.
+allow tactiq_anchor_t self:unix_stream_socket { create_stream_socket_perms listen accept };
+allow tactiq_anchor_t tactiq_anchor_runtime_t:dir rw_dir_perms;
+allow tactiq_anchor_t tactiq_anchor_sock_t:sock_file { create unlink setattr getattr };
+filetrans_pattern(tactiq_anchor_t, tactiq_anchor_runtime_t, tactiq_anchor_sock_t, sock_file, "anchor.sock")
+files_search_runtime(tactiq_anchor_t)
+# Deliberately absent: tcp_socket, udp_socket (asserted in tactiq_fixes.te,
+# 16d), any name_bind, any name_connect.
+
+# --- Work directory for tpm2-tools output ---
+allow tactiq_anchor_t tactiq_anchor_runtime_t:dir manage_dir_perms;
+allow tactiq_anchor_t tactiq_anchor_runtime_t:file manage_file_perms;
+
+# --- TPM, through tpm2-tools run in this domain ---
+tpm2_exec(tactiq_anchor_t)
+corecmd_exec_bin(tactiq_anchor_t)
+libs_use_ld_so(tactiq_anchor_t)
+libs_use_shared_libs(tactiq_anchor_t)
+files_read_usr_files(tactiq_anchor_t)
+tactiq_tpm_access(tactiq_anchor_t)
+dev_read_urand(tactiq_anchor_t)
+dev_read_sysfs(tactiq_anchor_t)
+kernel_read_system_state(tactiq_anchor_t)
+files_read_etc_files(tactiq_anchor_t)
+miscfiles_read_localization(tactiq_anchor_t)
+gen_require(`
+	type cert_t;
+')
+dontaudit tactiq_anchor_t cert_t:dir search;
+
+# --- Ledger and lock ---
+# The ledger is appended and fsynced; a torn last line is cut at start, so
+# the file is also truncated. The lock is created once and held with flock.
+gen_require(`
+	type tactiq_data_fs_t;
+	type tactiq_vault_data_t;
+')
+allow tactiq_anchor_data_t tactiq_data_fs_t:filesystem associate;
+allow tactiq_anchor_t tactiq_vault_data_t:dir search;
+allow tactiq_anchor_t tactiq_anchor_data_t:dir rw_dir_perms;
+allow tactiq_anchor_t tactiq_anchor_data_t:file { create_file_perms rw_file_perms append lock setattr };
+
+# --- Peer table: read only ---
+gen_require(`
+	type tactiq_agent_conf_t;
+')
+allow tactiq_anchor_t tactiq_agent_conf_t:dir search;
+allow tactiq_anchor_t tactiq_anchor_conf_t:dir list_dir_perms;
+allow tactiq_anchor_t tactiq_anchor_conf_t:file read_file_perms;
+
+# --- Syslog ---
+logging_send_syslog_msg(tactiq_anchor_t)

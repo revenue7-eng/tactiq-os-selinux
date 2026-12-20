@@ -1,0 +1,2 @@
+;; 16a. the stop service renames a file in the anchor directory
+(allow tactiq_stop_t tactiq_anchor_data_t (file (rename)))

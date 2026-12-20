@@ -1,0 +1,2 @@
+;; 16a. an AI agent appends to the anchor ledger
+(allow tactiq_refagent_t tactiq_anchor_data_t (file (append)))

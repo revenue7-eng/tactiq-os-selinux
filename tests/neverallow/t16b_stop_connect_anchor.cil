@@ -1,0 +1,2 @@
+;; 16b. the stop service connects to the anchor service
+(allow tactiq_stop_t tactiq_anchor_t (unix_stream_socket (connectto)))
