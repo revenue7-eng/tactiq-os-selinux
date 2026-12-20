@@ -1,0 +1,2 @@
+;; 16c. the gateway removes the anchor socket file
+(allow agentgateway_t tactiq_anchor_sock_t (sock_file (unlink)))

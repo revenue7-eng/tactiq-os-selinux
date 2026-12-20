@@ -1,0 +1,3 @@
+;; control: the gateway, a writer to come, may connect to the anchor service; must pass
+(allow agentgateway_t tactiq_anchor_t (unix_stream_socket (connectto)))
+(allow agentgateway_t tactiq_anchor_sock_t (sock_file (write)))

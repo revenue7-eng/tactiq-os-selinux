@@ -1,0 +1,25 @@
+## <summary>tactiq-anchor, the journal anchor service (DDR-008)</summary>
+
+########################################
+## <summary>
+##   Allow a journal writer to hand its head to tactiq-anchor.
+## </summary>
+## <param name="domain">
+##   <summary>Domain to grant access.</summary>
+## </param>
+#
+# Search of the runtime directory, write on the socket file and connectto on
+# the service's domain: the checks a connect() to
+# /run/tactiq-anchor/anchor.sock passes through. Which journal a writer may
+# name is decided by the service's peer table, by uid, not here. An AI agent
+# domain is never given this (tactiq_fixes.te, 16b).
+#
+interface(`tactiq_anchor_stream_connect',`
+    gen_require(`
+        type tactiq_anchor_t, tactiq_anchor_runtime_t, tactiq_anchor_sock_t;
+    ')
+    files_search_runtime($1)
+    allow $1 tactiq_anchor_runtime_t:dir search;
+    allow $1 tactiq_anchor_sock_t:sock_file write_sock_file_perms;
+    allow $1 tactiq_anchor_t:unix_stream_socket connectto;
+')

@@ -1,0 +1,12 @@
+/opt/tactiq/bin/tactiq-anchor		--	gen_context(system_u:object_r:tactiq_anchor_exec_t,s0)
+
+# Created by systemd's RuntimeDirectory=tactiq-anchor.
+/run/tactiq-anchor(/.*)?			gen_context(system_u:object_r:tactiq_anchor_runtime_t,s0)
+# Bound by the service at every start (type transition in tactiq_anchor.te).
+/run/tactiq-anchor/anchor\.sock		-s	gen_context(system_u:object_r:tactiq_anchor_sock_t,s0)
+
+# The ledger and the lock. More specific than /data(/.*)? in tactiq_vault.fc.
+/data/tactiq/anchor(/.*)?		gen_context(system_u:object_r:tactiq_anchor_data_t,s0)
+
+# The peer table. More specific than /etc/tactiq(/.*)? in tactiq_agent.fc.
+/etc/tactiq/anchor(/.*)?		gen_context(system_u:object_r:tactiq_anchor_conf_t,s0)

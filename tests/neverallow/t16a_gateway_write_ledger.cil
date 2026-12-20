@@ -1,0 +1,2 @@
+;; 16a. the gateway writes the anchor ledger
+(allow agentgateway_t tactiq_anchor_data_t (file (write)))

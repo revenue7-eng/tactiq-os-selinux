@@ -1,0 +1,2 @@
+;; 16b. an AI agent writes to the anchor socket file
+(allow tactiq_refagent_t tactiq_anchor_sock_t (sock_file (write)))
